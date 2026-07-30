@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Зеркало дня — песочница тестов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12101C;
+    --panel:#1D1930;
+    --panel-2:#241F3C;
+    --text:#EDEAF6;
+    --text-dim:#A79FC4;
+    --accent:#B8A9F0;
+    --ok:#7FB069;
+    --warn:#E8543A;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100%;overflow-x:hidden;}
+  body{
+    background-image:
+      radial-gradient(circle at 15% 8%, rgba(184,169,240,0.10), transparent 40%),
+      radial-gradient(circle at 85% 15%, rgba(63,167,214,0.08), transparent 40%),
+      radial-gradient(circle at 50% 90%, rgba(232,84,58,0.06), transparent 45%);
+  }
+  h1,h2,h3{font-family:'Fraunces',serif; font-weight:600; margin:0;}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;padding:20px 18px 40px;}
+
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .top h1{font-size:22px;}
+  .devtag{
+    font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:1px;
+    color:var(--accent);border:1px solid rgba(184,169,240,0.35);border-radius:100px;padding:3px 9px;
+  }
+  .sub{color:var(--text-dim);font-size:13.5px;line-height:1.5;margin:0 0 18px;}
+
+  .card{background:var(--panel);border-radius:20px;padding:20px;margin-bottom:14px;}
+  .muted{color:var(--text-dim);font-size:14px;line-height:1.5;}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--accent);color:#161228;border:none;border-radius:14px;
+    padding:14px 20px;font-size:15px;font-weight:700;font-family:'Inter',sans-serif;
+    width:100%;cursor:pointer;transition:transform .15s ease, opacity .15s ease;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn.secondary{background:var(--panel-2);color:var(--text);}
+  .btn.ghost{background:transparent;color:var(--text-dim);border:1px solid rgba(255,255,255,0.12);}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  /* ——— список тестов ——— */
+  .test-item{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    background:var(--panel);border:1px solid rgba(255,255,255,0.06);border-radius:16px;
+    padding:14px;margin-bottom:10px;color:var(--text);font-family:'Inter',sans-serif;
+    cursor:pointer;transition:border-color .15s ease, background .15s ease;
+  }
+  .test-item:hover{border-color:rgba(184,169,240,0.4);}
+  .test-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .test-item .num{
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);
+    width:22px;flex-shrink:0;
+  }
+  .test-item .meta{flex:1;min-width:0;}
+  .test-item .t{font-size:15px;font-weight:600;margin-bottom:3px;}
+  .test-item .d{font-size:12px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;}
+  .test-item .faces{display:flex;gap:2px;font-size:15px;flex-shrink:0;}
+
+  .test-item.empty{
+    border-style:dashed;border-color:rgba(255,255,255,0.14);background:transparent;
+    cursor:default;opacity:0.75;
+  }
+  .test-item.empty:hover{border-color:rgba(255,255,255,0.14);}
+  .test-item.empty .t{color:var(--text-dim);font-weight:500;}
+
+  /* ——— прохождение ——— */
+  .q-progress{display:flex;gap:4px;margin-bottom:16px;}
+  .q-progress span{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,0.1);}
+  .q-progress span.done{background:var(--accent);}
+  .q-progress span.now{background:rgba(184,169,240,0.5);}
+
+  .option{
+    display:block;width:100%;text-align:left;background:var(--panel-2);
+    border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:14px 16px;
+    color:var(--text);font-size:15px;margin-bottom:10px;cursor:pointer;font-family:'Inter',sans-serif;
+    transition:background .15s ease, border-color .15s ease;line-height:1.4;
+  }
+  .option:hover{border-color:rgba(184,169,240,0.45);}
+  .option:active{background:rgba(184,169,240,0.15);}
+  .option:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .option .w{
+    display:block;margin-top:7px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);
+  }
+
+  .result-badge{
+    display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:100px;
+    font-size:13px;font-weight:700;margin-bottom:12px;
+  }
+
+  /* ——— отладка ——— */
+  .bars{display:flex;flex-direction:column;gap:9px;margin-top:14px;}
+  .bar-row{display:flex;align-items:center;gap:10px;font-size:13px;}
+  .bar-row .lbl{width:96px;color:var(--text-dim);display:flex;align-items:center;gap:6px;flex-shrink:0;}
+  .bar-track{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,0.07);overflow:hidden;}
+  .bar-fill{height:100%;border-radius:4px;transition:width .4s ease;}
+  .bar-val{width:44px;text-align:right;color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:12px;}
+
+  .devbox{
+    background:var(--panel-2);border-radius:14px;padding:14px;margin-top:14px;
+    font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-dim);line-height:1.6;
+  }
+  .devbox b{color:var(--text);font-weight:600;}
+  .devbox .head{
+    display:flex;align-items:center;gap:6px;color:var(--accent);
+    font-size:10px;letter-spacing:1px;margin-bottom:8px;
+  }
+  .issue{color:var(--warn);}
+  .fine{color:var(--ok);}
+
+  .row2{display:flex;gap:10px;}
+  .row2 .btn{flex:1;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="top">
+    <h1>Зеркало дня</h1>
+    <span class="devtag">ПЕСОЧНИЦА</span>
+  </div>
+  <p class="sub">Страница для обкатки тестов. Ничего не сохраняется — проходи сколько угодно раз. Веса ответов и очки показаны прямо в интерфейсе.</p>
+
+  <!-- СПИСОК -->
+  <div id="view-list">
+    <div id="testList"></div>
+    <div class="devbox" id="listStats"></div>
+  </div>
+
+  <!-- ПРОХОЖДЕНИЕ -->
+  <div id="view-quiz" style="display:none;">
+    <div class="card">
+      <div class="q-progress" id="qProgress"></div>
+      <p class="d" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin:0 0 10px;" id="qCounter"></p>
+      <h2 id="qText" style="font-size:17px;margin-bottom:14px;line-height:1.35;"></h2>
+      <div id="qOptions"></div>
+    </div>
+    <div class="row2">
+      <button class="btn ghost" id="backBtn">← Назад</button>
+      <button class="btn ghost" id="quitBtn">К списку</button>
+    </div>
+  </div>
+
+  <!-- РЕЗУЛЬТАТ -->
+  <div id="view-result" style="display:none;">
+    <div class="card" style="text-align:center;">
+      <div class="result-badge" id="resultBadge"></div>
+      <h2 id="resultName" style="font-size:24px;margin-bottom:8px;"></h2>
+      <p class="muted" id="resultDesc"></p>
+      <div style="height:10px;"></div>
+      <p class="muted" style="font-style:italic;" id="resultTip"></p>
+    </div>
+
+    <div class="card">
+      <div class="devbox" style="margin-top:0;">
+        <div class="head">ОЧКИ ПО АРХЕТИПАМ</div>
+        <div class="bars" id="scoreBars"></div>
+      </div>
+      <div class="devbox" id="answerLog"></div>
+    </div>
+
+    <div class="row2">
+      <button class="btn secondary" id="retryBtn">Пройти заново</button>
+      <button class="btn" id="listBtn">К списку тестов</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================================
+   ФОРМАТ ТЕСТА — самодостаточный: архетипы лежат внутри самого теста.
+
+   {
+     title: "Название теста",
+     fallback: "ключ",          // необязательно: результат при ничьей на первом месте
+     archetypes: {
+       kluch: { name:"Имя", emoji:"🐱", color:"#E0A458",
+                desc:"Описание результата.",
+                tip:"Совет на день." }
+     },
+     q: [
+       { text:"Текст вопроса",
+         options:[
+           { text:"Вариант ответа", w:{ kluch:3, drugoy:1 } }
+         ]
+       }
+     ]
+   }
+
+   Веса: любые числа, суммируются. Ключи в w — ключи из archetypes этого теста.
+   Количество вопросов и вариантов — любое.
+   ========================================================================= */
+
+const TESTS = [
+
+/* ===== ГОТОВЫЙ ТЕСТ (пример рабочего формата) ===== */
+{
+  "title": "Кто ты из Простоквашино?",
+  "archetypes": {
+    "matroskin": {
+      "name": "Матроскин",
+      "emoji": "🐱",
+      "color": "#E0A458",
+      "desc": "Ты умеешь считать. Не потому что жадный — просто ты один из немногих, кто понимает, что бесплатно ничего не бывает. Где другие видят хлопоты, ты видишь вложение, которое окупится.",
+      "tip": "Сегодня разреши себе одну трату без обоснования. Просто чтобы проверить: мир не рухнет."
+    },
+    "sharik": {
+      "name": "Шарик",
+      "emoji": "🐶",
+      "color": "#C97B4A",
+      "desc": "Ты живёшь на полной громкости. Обижаешься быстро, отходишь ещё быстрее, а на глупости, которые тебя радуют, тратишь без сожаления — и правильно делаешь.",
+      "tip": "Сегодня доведи до конца одно начатое дело, прежде чем загораться следующим. Всего одно."
+    },
+    "fedor": {
+      "name": "Дядя Фёдор",
+      "emoji": "🧒",
+      "color": "#3FA7D6",
+      "desc": "Ты рано понял, что взрослость — это не возраст, а привычка решать вопросы самому. Тебе часто достаётся роль того, кто всех мирит, хотя тебя об этом никто не просил.",
+      "tip": "Сегодня скажи вслух, чего хочешь ты сам. Не самое разумное — а именно то, чего хочется."
+    },
+    "pechkin": {
+      "name": "Печкин",
+      "emoji": "📬",
+      "color": "#E8543A",
+      "desc": "Ты не вредный — ты последовательный. У тебя есть порядок, и ты искренне не понимаешь, почему все вокруг считают порядок формальностью. Просто тебе долго не давали велосипед.",
+      "tip": "Сегодня сделай кому-то одно исключение из правил. Без объяснений — так интереснее."
+    },
+    "galchonok": {
+      "name": "Галчонок",
+      "emoji": "🐦",
+      "color": "#6FD3C7",
+      "desc": "Тебя невозможно предсказать, и это твой главный ресурс. Ты задаёшь вопрос ровно тогда, когда все уже решили, что разговор окончен.",
+      "tip": "Сегодня доверься первой странной мысли, которая придёт в голову. Она обычно оказывается правой."
+    }
+  },
+  "fallback": "galchonok",
+  "q": [
+    {
+      "text": "Тебе неожиданно досталась изба в деревне. Первое, что ты делаешь?",
+      "options": [
+        {
+          "text": "Считаю, во что обойдётся крыша и за сколько сезонов всё это себя оправдает",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Обегаю всю округу и знакомлюсь со всеми, включая коров",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Сажусь и составляю список того, без чего тут жить нельзя",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Первым делом выясняю, кто здесь жил раньше и всё ли оформлено как положено",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Просто заселяюсь. Остальное как-нибудь потом",
+          "w": {
+            "matroskin": 0,
+            "sharik": 1,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 2
+          }
+        }
+      ]
+    },
+    {
+      "text": "В хозяйстве завелись свободные деньги. Средства, так сказать, есть.",
+      "options": [
+        {
+          "text": "Вложу в живность. Одна корова окупает себя за сезон, это арифметика",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Куплю что-нибудь совершенно бесполезное, но с оптикой",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Отложу. Деньги — это спокойствие, а не покупки",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Оформлю подписку. Сразу на все издания, чтобы потом не возвращаться",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Средства-то есть. Вот с идеями сложнее",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 3
+          }
+        }
+      ]
+    },
+    {
+      "text": "Бутерброд с колбасой. Как надо?",
+      "options": [
+        {
+          "text": "Колбасой вниз, на язык — так вкуснее, и это не обсуждается",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Толстый кусок колбасы, тонкий кусок хлеба",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Обычно: берёшь и ешь, без теорий",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Бутерброды — это не еда. Нужен режим",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Растягивая удовольствие. Часа на полтора",
+          "w": {
+            "matroskin": 1,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 2
+          }
+        }
+      ]
+    },
+    {
+      "text": "Тебе принесли посылку, а документов при себе нет.",
+      "options": [
+        {
+          "text": "Предъявлю то, что всегда при мне и никуда не денется",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Обижусь, но сбегаю за документами. Быстро",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Спокойно объясню ситуацию и попрошу подождать до завтра",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Уважаю. Я бы тоже не отдал",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Скажу, что я и есть документ",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 3
+          }
+        }
+      ]
+    },
+    {
+      "text": "В дверь стучат. Ты не ждёшь гостей.",
+      "options": [
+        {
+          "text": "Сначала гляну в окно: кто и, главное, зачем",
+          "w": {
+            "matroskin": 2,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 1,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Открываю сразу. Гости — это всегда хорошо",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Спрошу, кто там, и открою",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Спрошу, по какому вопросу",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Спрошу «кто там?» — и на этом всё. Открывать не обязательно",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 3
+          }
+        }
+      ]
+    },
+    {
+      "text": "Друзья затевают дело, которое тебе кажется сомнительным.",
+      "options": [
+        {
+          "text": "Соглашусь, но только если посчитаем расходы заранее",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Соглашусь первым, а сомневаться буду по дороге",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Соглашусь, потому что без меня они точно всё испортят",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Не соглашусь и скажу, чем это заканчивается обычно",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Соглашусь, но приду не в тот день",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 3
+          }
+        }
+      ]
+    },
+    {
+      "text": "Сосед знает про всех всё. Как ты к этому относишься?",
+      "options": [
+        {
+          "text": "Полезный человек. Информация — тоже ресурс",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Раздражает страшно, но поругаться с ним весело",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Он не злой, ему просто одиноко",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "А что такого? Человек в курсе дел. Это называется внимательность",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Я про него знаю больше, чем он про меня",
+          "w": {
+            "matroskin": 1,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 2
+          }
+        }
+      ]
+    },
+    {
+      "text": "Работа, которая приносит удовольствие, — это работа...",
+      "options": [
+        {
+          "text": "...которая приносит доход. Удовольствие приложится",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "...где можно бегать, шуметь и быть при деле",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "...где от тебя правда что-то зависит",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "...где есть расписание и понятно, кто за что отвечает",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "...которая работает на том, что и так есть под рукой",
+          "w": {
+            "matroskin": 1,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 2
+          }
+        }
+      ]
+    },
+    {
+      "text": "Ты поссорился с близким человеком и уже понял, что был неправ.",
+      "options": [
+        {
+          "text": "Не извинюсь, но начну делать что-то полезное. Он поймёт",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Извинюсь громко, сразу и, возможно, дважды",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Приду и спокойно всё проговорю",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Подожду. Пусть первым начнёт тот, кто начал",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Сделаю вид, что ссоры не было. Иногда работает",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 3
+          }
+        }
+      ]
+    },
+    {
+      "text": "Что для тебя дом?",
+      "options": [
+        {
+          "text": "Хозяйство, которое надо содержать в порядке",
+          "w": {
+            "matroskin": 3,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Место, куда хочется вернуться и рассказать, как прошёл день",
+          "w": {
+            "matroskin": 0,
+            "sharik": 3,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Люди, а не стены",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 3,
+            "pechkin": 0,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Адрес, по которому тебя можно найти",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 3,
+            "galchonok": 0
+          }
+        },
+        {
+          "text": "Там, где тебя не спрашивают, где ты был",
+          "w": {
+            "matroskin": 0,
+            "sharik": 0,
+            "fedor": 0,
+            "pechkin": 0,
+            "galchonok": 3
+          }
+        }
+      ]
+    }
+  ]
+},
+
+/* ===== ПУСТЫЕ МЕСТА — вставляй тесты сюда =====
+   Замени объект { placeholder:"..." } на готовый тест целиком. */
+
+{ placeholder:"Кто ты из русских сказок?" },
+
+{ placeholder:"Какой ты дачник?" },
+
+{ placeholder:"Кто ты в плацкарте?" },
+
+{ placeholder:"Кто ты из советского двора?" },
+
+{ placeholder:"Кто ты в школьном классе?" },
+
+{ placeholder:"Кто ты в семейном чате?" },
+
+{ placeholder:"Кто ты за праздничным столом?" },
+
+{ placeholder:"Кто ты в отпуске «всё включено»?" },
+
+{ placeholder:"Кто ты из «Иронии судьбы»?" }
+
+];
+
+/* ================== СОСТОЯНИЕ (только в памяти) ================== */
+let testIdx = null;
+let currentQ = 0;
+let answers = [];   // [{optionIdx, w}]
+
+const $ = (id)=> document.getElementById(id);
+const isReady = (t)=> !t.placeholder && Array.isArray(t.q) && t.q.length > 0;
+const keysOf = (t)=> Object.keys(t.archetypes || {});
+
+function show(view){
+  ["list","quiz","result"].forEach(v=> $("view-"+v).style.display = (v===view ? "block" : "none"));
+  window.scrollTo(0,0);
+}
+
+/* ================== ПРОВЕРКА ТЕСТА ================== */
+function validate(t){
+  const issues = [];
+  const keys = keysOf(t);
+  if(!keys.length) issues.push("нет архетипов");
+  const used = new Set();
+  t.q.forEach((q, qi)=>{
+    if(!q.options || !q.options.length){ issues.push("вопрос "+(qi+1)+": нет вариантов"); return; }
+    q.options.forEach((o, oi)=>{
+      const w = o.w || {};
+      const wk = Object.keys(w);
+      const sum = wk.reduce((a,k)=> a + (w[k]||0), 0);
+      if(sum === 0) issues.push("в."+(qi+1)+" / вар."+(oi+1)+": нулевые веса");
+      wk.forEach(k=>{
+        if(!keys.includes(k)) issues.push("в."+(qi+1)+" / вар."+(oi+1)+": неизвестный ключ «"+k+"»");
+        if(w[k] > 0) used.add(k);
+      });
+    });
+  });
+  keys.forEach(k=>{
+    if(!used.has(k) && k !== t.fallback) issues.push("архетип «"+k+"» не набирается ни одним ответом");
+  });
+  if(t.fallback && !keys.includes(t.fallback)) issues.push("fallback «"+t.fallback+"» отсутствует в архетипах");
+  return issues;
+}
+
+/* ================== СПИСОК ТЕСТОВ ================== */
+function renderList(){
+  const list = $("testList");
+  list.innerHTML = "";
+  let ready = 0, empty = 0, problems = 0;
+
+  TESTS.forEach((t, i)=>{
+    const num = String(i+1).padStart(2,"0");
+
+    if(!isReady(t)){
+      empty++;
+      const div = document.createElement("div");
+      div.className = "test-item empty";
+      div.innerHTML = `
+        <div class="num">${num}</div>
+        <div class="meta">
+          <div class="t">${t.placeholder || "Пусто"}</div>
+          <div class="d">место свободно — вставь сюда тест</div>
+        </div>
+        <div class="faces">⬚</div>`;
+      list.appendChild(div);
+      return;
+    }
+
+    ready++;
+    const issues = validate(t);
+    if(issues.length) problems++;
+    const keys = keysOf(t);
+    const faces = keys.map(k=> t.archetypes[k].emoji).join("");
+    const optCounts = [...new Set(t.q.map(q=> q.options.length))].join("/");
+
+    const btn = document.createElement("button");
+    btn.className = "test-item";
+    btn.innerHTML = `
+      <div class="num">${num}</div>
+      <div class="meta">
+        <div class="t">${t.title}</div>
+        <div class="d">${t.q.length} вопр. · ${optCounts} вар. · ${keys.length} архетипов${issues.length ? ' · <span class="issue">'+issues.length+' замеч.</span>' : ''}</div>
+      </div>
+      <div class="faces">${faces}</div>`;
+    btn.onclick = ()=> startTest(i);
+    list.appendChild(btn);
+  });
+
+  const allIssues = TESTS.filter(isReady).flatMap((t,i)=> validate(t).map(s=> "· "+t.title+": "+s));
+  $("listStats").innerHTML = `
+    <div class="head">СОСТОЯНИЕ</div>
+    Готовых тестов: <b>${ready}</b> · свободных мест: <b>${empty}</b><br>
+    ${allIssues.length
+      ? '<span class="issue">Замечания:</span><br>' + allIssues.join("<br>")
+      : '<span class="fine">Замечаний нет — все варианты имеют веса, все архетипы достижимы.</span>'}`;
+}
+
+/* ================== ПРОХОЖДЕНИЕ ================== */
+function startTest(i){
+  testIdx = i;
+  currentQ = 0;
+  answers = [];
+  show("quiz");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const t = TESTS[testIdx];
+  const total = t.q.length;
+
+  const prog = $("qProgress");
+  prog.innerHTML = "";
+  for(let i=0;i<total;i++){
+    const span = document.createElement("span");
+    if(i < currentQ) span.classList.add("done");
+    if(i === currentQ) span.classList.add("now");
+    prog.appendChild(span);
+  }
+
+  $("qCounter").textContent = t.title + " — вопрос " + (currentQ+1) + " из " + total;
+  const q = t.q[currentQ];
+  $("qText").textContent = q.text;
+
+  const wrap = $("qOptions");
+  wrap.innerHTML = "";
+  q.options.forEach((opt, oi)=>{
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt.text;
+    btn.onclick = ()=> selectAnswer(oi);
+    wrap.appendChild(btn);
+  });
+
+  $("backBtn").style.visibility = currentQ === 0 ? "hidden" : "visible";
+}
+
+function selectAnswer(optionIdx){
+  const t = TESTS[testIdx];
+  answers[currentQ] = { optionIdx, w: t.q[currentQ].options[optionIdx].w || {} };
+  currentQ++;
+  if(currentQ < t.q.length) renderQuestion();
+  else finish();
+}
+
+function goBack(){
+  if(currentQ === 0) return;
+  currentQ--;
+  answers.length = currentQ;
+  renderQuestion();
+}
+
+/* ================== РЕЗУЛЬТАТ ================== */
+function finish(){
+  const t = TESTS[testIdx];
+  const keys = keysOf(t);
+
+  const counts = {};
+  keys.forEach(k=> counts[k] = 0);
+  answers.forEach(a=> keys.forEach(k=> counts[k] += (a.w[k]||0) ));
+
+  let result = keys[0];
+  keys.forEach(k=>{ if(counts[k] > counts[result]) result = k; });
+
+  const top = counts[result];
+  const leaders = keys.filter(k=> counts[k] === top);
+  const tie = leaders.length > 1;
+  if(t.fallback && tie) result = t.fallback;
+
+  const a = t.archetypes[result];
+  const badge = $("resultBadge");
+  badge.style.background = a.color + "22";
+  badge.style.color = a.color;
+  badge.textContent = a.emoji + " Результат";
+  $("resultName").textContent = a.emoji + " " + a.name;
+  $("resultDesc").textContent = a.desc || "— описание не задано —";
+  $("resultTip").textContent = a.tip ? "Совет на день: " + a.tip : "— совет не задан —";
+
+  /* очки */
+  const max = Math.max(1, ...keys.map(k=> counts[k]));
+  const total = keys.reduce((s,k)=> s + counts[k], 0) || 1;
+  const bars = $("scoreBars");
+  bars.innerHTML = "";
+  keys.slice().sort((x,y)=> counts[y]-counts[x]).forEach(k=>{
+    const ar = t.archetypes[k];
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    row.innerHTML = `
+      <div class="lbl">${ar.emoji} ${ar.name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(counts[k]/max*100)}%;background:${ar.color};"></div></div>
+      <div class="bar-val">${counts[k]} · ${Math.round(counts[k]/total*100)}%</div>`;
+    bars.appendChild(row);
+  });
+
+  /* лог ответов */
+  const log = answers.map((ans, i)=>
+    "в."+(i+1)+" → вариант "+(ans.optionIdx+1)+" ("+
+    (Object.keys(ans.w).filter(k=>ans.w[k]>0).map(k=> k+"+"+ans.w[k]).join(", ") || "—")+")"
+  ).join("<br>");
+
+  $("answerLog").innerHTML = `
+    <div class="head">РАЗБОР</div>
+    ${tie ? '<span class="issue">Ничья на первом месте ('+leaders.length+' архетипа).</span> '
+          + (t.fallback ? 'Сработал fallback → <b>'+t.archetypes[t.fallback].name+'</b>.' : 'Fallback не задан — взят первый по списку.')
+          : 'Явный лидер, ничьей нет.'}
+    <br><br>${log}`;
+
+  show("result");
+}
+
+/* ================== КНОПКИ ================== */
+$("backBtn").onclick = goBack;
+$("quitBtn").onclick = ()=>{ show("list"); };
+$("retryBtn").onclick = ()=> startTest(testIdx);
+$("listBtn").onclick = ()=>{ show("list"); };
+
+document.addEventListener("keydown", (e)=>{
+  if($("view-quiz").style.display !== "block") return;
+  const t = TESTS[testIdx];
+  const n = parseInt(e.key, 10);
+  if(n >= 1 && n <= t.q[currentQ].options.length) selectAnswer(n-1);
+  if(e.key === "Backspace") goBack();
+});
+
+renderList();
+show("list");
+</script>
+</body>
+</html>
